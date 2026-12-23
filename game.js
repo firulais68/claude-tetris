@@ -169,7 +169,7 @@ function drawBlock(context, x, y, colorIndex, size, alpha) {
 }
 
 function drawGrid() {
-  ctx.strokeStyle = '#22222e';
+  ctx.strokeStyle = getComputedStyle(document.body).getPropertyValue('--grid');
   ctx.lineWidth = 0.5;
   for (let c = 1; c < COLS; c++) {
     ctx.beginPath();
@@ -300,5 +300,21 @@ document.addEventListener('keydown', e => {
 });
 
 restartBtn.addEventListener('click', init);
+
+// ---- Tema claro/oscuro (oscuro por defecto) ----
+const themeToggle = document.getElementById('theme-toggle');
+const themeLabel = document.getElementById('theme-label');
+
+function setTheme(light) {
+  document.body.classList.toggle('light', light);
+  themeToggle.setAttribute('aria-checked', String(light));
+  themeLabel.textContent = light ? 'Claro' : 'Oscuro';
+  if (board) draw();
+}
+
+themeToggle.addEventListener('click', () => {
+  setTheme(!document.body.classList.contains('light'));
+  themeToggle.blur(); // evita que Space/Enter vuelvan a activar el botón
+});
 
 init();
