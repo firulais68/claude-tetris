@@ -15,10 +15,12 @@ Abrir `index.html` directo, o servidor estático: `python3 -m http.server 8000` 
 Todo en `game.js` (script global, `'use strict'`, sin módulos), cargado por `index.html`. IDs del DOM (`board`, `next-canvas`, `score`, `lines`, `level`, `overlay`, `overlay-title`, `overlay-score`, `restart-btn`) se consultan al inicio de `game.js`; renombrarlos en HTML rompe el JS.
 
 - Estado en variables globales `let` (`board`, `current`, `next`, `score`, ...), reseteadas en `init()` (también es el handler de reinicio).
-- Tablero: matriz `ROWS×COLS`, 0 = vacío, 1–8 = índice en `COLORS`/`PIECES` (el mismo número está en las celdas de la forma de la pieza).
+- Tablero: matriz `ROWS×COLS`, 0 = vacío, 1–8 = índice en `COLORS`/`PIECES` (el mismo número está en las celdas de la forma de la pieza), 9 = `WILD` (comodín).
 - Loop `requestAnimationFrame` (`loop`) acumula `dropAccum` vs `dropInterval`. `animId` se cancela en pausa/game over/init.
-- Flujo de pieza: `lockPiece` = `merge` → `clearLines` → `spawn`. `spawn` llama `endGame` si la nueva pieza colisiona.
+- Flujo de pieza: `lockPiece` = `merge` (o `applyTint` si es Tinte) → `clearLines` → `spawn`. `spawn` llama `endGame` si la nueva pieza colisiona.
 - `clearLines` también sube nivel y recalcula `dropInterval` (`max(100, 1000-(level-1)*90)`).
+- Pieza Tinte (`TINT` = 10): se crea en `tintPiece`, no está en `PIECES` para que `randomPiece` no la sortee. `clearLines` suma `pendingTints` cada `TINT_EVERY` líneas y `spawn` la pone en `next`.
+- Fila completa (`isComplete`): sin huecos, o un solo hueco si tiene comodín.
 - Rotación: `rotateCW` + kicks horizontales `[0,-1,1,-2,2]` en `tryRotate` (no SRS).
 
 ## Gotchas

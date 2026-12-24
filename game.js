@@ -3,6 +3,9 @@
 const COLS = 10;
 const ROWS = 20;
 const BLOCK = 30;
+const WILD = 9;        // celda comodín
+const TINT = 10;       // pieza especial Tinte
+const TINT_EVERY = 5;  // líneas eliminadas entre cada Tinte
 
 const COLORS = [
   null,
@@ -14,6 +17,8 @@ const COLORS = [
   '#90caf9', // J - azul pálido
   '#ffb74d', // L - orange
   '#9e9e9e', // Tuerca - gris metálico
+  '#f5f5f5', // Comodín - se dibuja con degradado
+  '#e91e63', // Tinte - magenta
 ];
 
 const PIECES = [
@@ -42,7 +47,7 @@ const overlayTitle = document.getElementById('overlay-title');
 const overlayScore = document.getElementById('overlay-score');
 const restartBtn = document.getElementById('restart-btn');
 
-let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
+let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId, pendingTints;
 
 function createBoard() {
   return Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
@@ -52,6 +57,11 @@ function randomPiece() {
   const type = Math.floor(Math.random() * (PIECES.length - 1)) + 1;
   const shape = PIECES[type].map(row => [...row]);
   return { type, shape, x: Math.floor(COLS / 2) - Math.floor(shape[0].length / 2), y: 0 };
+}
+
+// Fuera de PIECES para que randomPiece no la sortee
+function tintPiece() {
+  return { type: TINT, shape: [[TINT]], x: Math.floor(COLS / 2), y: 0 };
 }
 
 function collide(shape, ox, oy) {
@@ -95,10 +105,32 @@ function merge() {
         board[current.y + r][current.x + c] = current.shape[r][c];
 }
 
+// Convierte en comodín todo el color que más toca la pieza Tinte
+function applyTint() {
+  const { x, y } = current;
+  const counts = new Map();
+  // abajo, izquierda, derecha, arriba: en empate gana el primero
+  for (const [nx, ny] of [[x, y + 1], [x - 1, y], [x + 1, y], [x, y - 1]]) {
+    const v = board[ny]?.[nx];
+    if (v && v !== WILD) counts.set(v, (counts.get(v) || 0) + 1);
+  }
+  let target = 0, best = 0;
+  for (const [color, n] of counts)
+    if (n > best) { target = color; best = n; }
+  if (!target) return;
+  board = board.map(row => row.map(v => (v === target ? WILD : v)));
+}
+
+// Fila llena, o con un solo hueco si tiene algún comodín
+function isComplete(row) {
+  const holes = row.filter(v => v === 0).length;
+  return holes === 0 || (holes === 1 && row.includes(WILD));
+}
+
 function clearLines() {
   let cleared = 0;
   for (let r = ROWS - 1; r >= 0; r--) {
-    if (board[r].every(v => v !== 0)) {
+    if (isComplete(board[r])) {
       board.splice(r, 1);
       board.unshift(new Array(COLS).fill(0));
       cleared++;
@@ -106,8 +138,10 @@ function clearLines() {
     }
   }
   if (cleared) {
+    pendingTints += Math.floor((lines + cleared) / TINT_EVERY) - Math.floor(lines / TINT_EVERY);
     lines += cleared;
-    score += (LINE_SCORES[cleared] || 0) * level;
+    // el Tinte puede borrar más de 4 filas a la vez
+    score += (LINE_SCORES[cleared] ?? 200 * cleared) * level;
     level = Math.floor(lines / 10) + 1;
     dropInterval = Math.max(100, 1000 - (level - 1) * 90);
     updateHUD();
@@ -138,14 +172,20 @@ function softDrop() {
 }
 
 function lockPiece() {
-  merge();
+  if (current.type === TINT) applyTint(); // se consume, no ocupa celda
+  else merge();
   clearLines();
   spawn();
 }
 
 function spawn() {
   current = next;
-  next = randomPiece();
+  if (pendingTints > 0) {
+    pendingTints--;
+    next = tintPiece();
+  } else {
+    next = randomPiece();
+  }
   if (collide(current.shape, current.x, current.y)) {
     endGame();
   }
@@ -163,7 +203,33 @@ function drawBlock(context, x, y, colorIndex, size, alpha) {
   const color = COLORS[colorIndex];
   context.globalAlpha = alpha ?? 1;
   context.fillStyle = color;
+  if (colorIndex === WILD) {
+    const gradient = context.createLinearGradient(x * size, y * size, (x + 1) * size, (y + 1) * size);
+    ['#e57373', '#ffd54f', '#81c784', '#4dd0e1', '#ba68c8']
+      .forEach((stop, i) => gradient.addColorStop(i / 4, stop));
+    context.fillStyle = gradient;
+  }
   context.fillRect(x * size + 1, y * size + 1, size - 2, size - 2);
+  if (colorIndex === WILD || colorIndex === TINT) {
+    // símbolo para distinguirlos sin depender solo del color
+    context.fillStyle = '#fff';
+    const cx = (x + 0.5) * size;
+    const cy = (y + 0.5) * size;
+    if (colorIndex === WILD) {
+      context.font = `${Math.floor(size * 0.6)}px sans-serif`;
+      context.textAlign = 'center';
+      context.textBaseline = 'middle';
+      context.fillText('★', cx, cy + 1);
+    } else {
+      // gota
+      context.beginPath();
+      context.moveTo(cx, cy - size * 0.3);
+      context.lineTo(cx + size * 0.17, cy);
+      context.arc(cx, cy + size * 0.08, size * 0.19, -0.45, Math.PI + 0.45);
+      context.closePath();
+      context.fill();
+    }
+  }
   // highlight
   context.fillStyle = 'rgba(255,255,255,0.12)';
   context.fillRect(x * size + 1, y * size + 1, size - 2, 4);
@@ -272,6 +338,7 @@ function init() {
   gameOver = false;
   dropInterval = 1000;
   dropAccum = 0;
+  pendingTints = 0;
   lastTime = performance.now();
   next = randomPiece();
   spawn();
