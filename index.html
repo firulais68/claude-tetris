@@ -46,10 +46,28 @@
         </div>
       </aside>
 
+      <div id="start-screen" class="overlay">
+        <div class="overlay-box">
+          <p class="start-title">RÉCORDS</p>
+          <div id="start-records" class="records"></div>
+          <button id="start-reset" class="reset-records" type="button">Resetear récords</button>
+          <button id="play-btn" type="button">Jugar</button>
+        </div>
+      </div>
+
       <div id="overlay" class="overlay hidden">
         <div class="overlay-box">
           <p id="overlay-title">GAME OVER</p>
           <p id="overlay-score"></p>
+          <div id="records-block" class="records hidden">
+            <p id="record-notice" class="record-notice hidden">¡Entras en el top 5!</p>
+            <form id="name-form" class="name-form hidden">
+              <input id="name-input" type="text" maxlength="12" placeholder="Tu nombre" aria-label="Nombre del jugador" autocomplete="off" />
+              <button type="submit">Guardar</button>
+            </form>
+            <div id="over-records" class="records"></div>
+            <button id="over-reset" class="reset-records" type="button">Resetear récords</button>
+          </div>
           <button id="restart-btn">Reiniciar</button>
         </div>
       </div>

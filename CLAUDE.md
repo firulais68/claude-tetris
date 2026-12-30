@@ -21,6 +21,7 @@ Todo en `game.js` (script global, `'use strict'`, sin módulos), cargado por `in
 - `clearLines` también sube nivel y recalcula `dropInterval` (`max(100, 1000-(level-1)*90)`).
 - Pieza Tinte (`TINT` = 10): se crea en `tintPiece`, no está en `PIECES` para que `randomPiece` no la sortee. `clearLines` suma `pendingTints` cada `TINT_EVERY` líneas y `spawn` la pone en `next`.
 - Fila completa (`isComplete`): sin huecos, o un solo hueco si tiene comodín.
+- Récords: `localStorage['tetris.records']` = `{ top: [{name, score}], bestCombo, maxLines }`. Al cargar `showStartScreen` (no `init`): sin partida = tablero vacío + `gameOver = true`. `endGame` → `showGameOverRecords`; `init` → `closeRecords` guarda el récord pendiente. Combo = fijaciones seguidas que eliminan líneas (`lockPiece`). Nombres solo con `textContent`.
 - Rotación: `rotateCW` + kicks horizontales `[0,-1,1,-2,2]` en `tryRotate` (no SRS).
 
 ## Gotchas
