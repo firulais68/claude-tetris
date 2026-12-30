@@ -22,6 +22,7 @@ Todo en `game.js` (script global, `'use strict'`, sin módulos), cargado por `in
 - Pieza Tinte (`TINT` = 10): se crea en `tintPiece`, no está en `PIECES` para que `randomPiece` no la sortee. `clearLines` suma `pendingTints` cada `TINT_EVERY` líneas y `spawn` la pone en `next`.
 - Fila completa (`isComplete`): sin huecos, o un solo hueco si tiene comodín.
 - Rotación: `rotateCW` + kicks horizontales `[0,-1,1,-2,2]` en `tryRotate` (no SRS).
+- Skins: `SKINS` (paleta 1–10 + función de dibujo; `retro` usa `COLORS`), `drawBlock` delega en `activeSkin`. `applySkin` fija `body[data-skin]` (variables CSS en `style.css`); persiste en `localStorage['tetris.skin']`. Neon deshabilita el toggle claro/oscuro. La carga inicial va tras `setTheme` (necesita `themeToggle`). ID de DOM extra: `skin-select`.
 
 ## Gotchas
 

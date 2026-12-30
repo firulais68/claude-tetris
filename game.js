@@ -198,41 +198,175 @@ function updateHUD() {
   levelEl.textContent = level;
 }
 
-function drawBlock(context, x, y, colorIndex, size, alpha) {
-  if (!colorIndex) return;
-  const color = COLORS[colorIndex];
-  context.globalAlpha = alpha ?? 1;
+// ---- Skins ----
+const SKIN_KEY = 'tetris.skin';
+const skinSelect = document.getElementById('skin-select');
+
+// colors: índices 1–10, igual que COLORS; symbol: color del ★ y de la gota
+const SKINS = {
+  retro: { colors: COLORS, symbol: '#fff', draw: drawRetroBlock },
+  neon: {
+    colors: [null, '#00f0ff', '#fff200', '#d400ff', '#39ff14', '#ff1744',
+      '#2979ff', '#ff9100', '#b0bec5', '#ffffff', '#ff00a8'],
+    symbol: '#000',
+    draw: drawNeonBlock,
+  },
+  pastel: {
+    colors: [null, '#a8e6ef', '#fff1a8', '#d9bdf0', '#bfe8c1', '#f7b5b5',
+      '#bcd3fa', '#ffd3a8', '#c9c9d4', '#fdfbff', '#f59ac1'],
+    symbol: '#4a3b66',
+    draw: drawPastelBlock,
+  },
+  pixel: {
+    colors: [null, '#29adff', '#ffec27', '#a35dc9', '#00b543', '#ff004d',
+      '#5f6fd9', '#ffa300', '#83769c', '#fff1e8', '#e0218a'],
+    symbol: '#fff',
+    draw: drawPixelBlock,
+  },
+};
+
+let activeSkin = SKINS.retro;
+
+// Color plano, o degradado multicolor para el comodín
+function blockFill(context, px, py, colorIndex, size) {
+  const { colors } = activeSkin;
+  if (colorIndex !== WILD) return colors[colorIndex];
+  const gradient = context.createLinearGradient(px, py, px + size, py + size);
+  [5, 2, 4, 1, 3].forEach((c, i) => gradient.addColorStop(i / 4, colors[c]));
+  return gradient;
+}
+
+// Símbolo para distinguir comodín y Tinte sin depender solo del color
+function drawSymbol(context, px, py, colorIndex, size, color) {
+  if (colorIndex !== WILD && colorIndex !== TINT) return;
   context.fillStyle = color;
+  const cx = px + size / 2;
+  const cy = py + size / 2;
   if (colorIndex === WILD) {
-    const gradient = context.createLinearGradient(x * size, y * size, (x + 1) * size, (y + 1) * size);
-    ['#e57373', '#ffd54f', '#81c784', '#4dd0e1', '#ba68c8']
-      .forEach((stop, i) => gradient.addColorStop(i / 4, stop));
-    context.fillStyle = gradient;
+    context.font = `${Math.floor(size * 0.6)}px sans-serif`;
+    context.textAlign = 'center';
+    context.textBaseline = 'middle';
+    context.fillText('★', cx, cy + 1);
+  } else {
+    // gota
+    context.beginPath();
+    context.moveTo(cx, cy - size * 0.3);
+    context.lineTo(cx + size * 0.17, cy);
+    context.arc(cx, cy + size * 0.08, size * 0.19, -0.45, Math.PI + 0.45);
+    context.closePath();
+    context.fill();
   }
-  context.fillRect(x * size + 1, y * size + 1, size - 2, size - 2);
-  if (colorIndex === WILD || colorIndex === TINT) {
-    // símbolo para distinguirlos sin depender solo del color
-    context.fillStyle = '#fff';
-    const cx = (x + 0.5) * size;
-    const cy = (y + 0.5) * size;
-    if (colorIndex === WILD) {
-      context.font = `${Math.floor(size * 0.6)}px sans-serif`;
-      context.textAlign = 'center';
-      context.textBaseline = 'middle';
-      context.fillText('★', cx, cy + 1);
-    } else {
-      // gota
-      context.beginPath();
-      context.moveTo(cx, cy - size * 0.3);
-      context.lineTo(cx + size * 0.17, cy);
-      context.arc(cx, cy + size * 0.08, size * 0.19, -0.45, Math.PI + 0.45);
-      context.closePath();
-      context.fill();
-    }
-  }
+}
+
+function drawRetroBlock(context, px, py, colorIndex, size) {
+  context.fillStyle = blockFill(context, px, py, colorIndex, size);
+  context.fillRect(px + 1, py + 1, size - 2, size - 2);
+  drawSymbol(context, px, py, colorIndex, size, activeSkin.symbol);
   // highlight
   context.fillStyle = 'rgba(255,255,255,0.12)';
-  context.fillRect(x * size + 1, y * size + 1, size - 2, 4);
+  context.fillRect(px + 1, py + 1, size - 2, 4);
+}
+
+function drawNeonBlock(context, px, py, colorIndex, size) {
+  context.fillStyle = blockFill(context, px, py, colorIndex, size);
+  context.shadowColor = activeSkin.colors[colorIndex];
+  context.shadowBlur = size * 0.5;
+  context.fillRect(px + 3, py + 3, size - 6, size - 6);
+  context.shadowBlur = 0;
+  // filo claro para el efecto de tubo encendido
+  context.strokeStyle = 'rgba(255,255,255,0.6)';
+  context.lineWidth = 1;
+  context.strokeRect(px + 4.5, py + 4.5, size - 9, size - 9);
+  drawSymbol(context, px, py, colorIndex, size, activeSkin.symbol);
+}
+
+// roundRect falta en navegadores antiguos: caen a esquinas rectas
+function roundedPath(context, x, y, w, h, radius) {
+  context.beginPath();
+  if (context.roundRect) context.roundRect(x, y, w, h, radius);
+  else context.rect(x, y, w, h);
+}
+
+function drawPastelBlock(context, px, py, colorIndex, size) {
+  context.fillStyle = blockFill(context, px, py, colorIndex, size);
+  roundedPath(context, px + 1.5, py + 1.5, size - 3, size - 3, size * 0.28);
+  context.fill();
+  // borde opaco en el ghost (alpha < 1): si no, no se ve sobre fondo claro
+  context.strokeStyle = context.globalAlpha < 1 ? '#4a3b66' : 'rgba(74,59,102,0.35)';
+  context.lineWidth = 1;
+  context.stroke();
+  // brillo suave
+  context.fillStyle = 'rgba(255,255,255,0.45)';
+  roundedPath(context, px + 5, py + 4, size - 10, size * 0.16, size * 0.08);
+  context.fill();
+  drawSymbol(context, px, py, colorIndex, size, activeSkin.symbol);
+}
+
+function drawPixelBlock(context, px, py, colorIndex, size) {
+  const u = size / 10; // "píxel" de la textura
+  context.fillStyle = blockFill(context, px, py, colorIndex, size);
+  context.fillRect(px, py, size, size);
+  // tramado
+  context.fillStyle = 'rgba(0,0,0,0.18)';
+  for (let r = 2; r < 8; r++)
+    for (let c = 2 + (r % 2); c < 8; c += 2)
+      context.fillRect(px + c * u, py + r * u, u, u);
+  // bisel: luz arriba/izquierda, sombra abajo/derecha
+  context.fillStyle = 'rgba(255,255,255,0.45)';
+  context.fillRect(px, py, size - u, u);
+  context.fillRect(px, py + u, u, size - 2 * u);
+  context.fillStyle = 'rgba(0,0,0,0.45)';
+  context.fillRect(px + u, py + size - u, size - u, u);
+  context.fillRect(px + size - u, py + u, u, size - 2 * u);
+  // sombra dura bajo el símbolo para que no se pierda en la textura
+  drawSymbol(context, px + u, py + u, colorIndex, size, '#000');
+  drawSymbol(context, px, py, colorIndex, size, activeSkin.symbol);
+}
+
+// Se llama por primera vez tras setTheme, con el toggle ya declarado
+function applySkin(name) {
+  const id = Object.hasOwn(SKINS, name) ? name : 'retro';
+  activeSkin = SKINS[id];
+  document.body.dataset.skin = id;
+  skinSelect.value = id;
+  syncThemeToggle();
+  if (board) draw();
+  if (next) drawNext();
+}
+
+function loadSkin() {
+  try {
+    return localStorage.getItem(SKIN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+skinSelect.addEventListener('change', () => {
+  applySkin(skinSelect.value);
+  try {
+    localStorage.setItem(SKIN_KEY, skinSelect.value);
+  } catch {
+    // sin almacenamiento: la skin dura hasta recargar
+  }
+  skinSelect.blur(); // las teclas del juego no deben cambiar el selector
+});
+
+// Si queda enfocado sin cambiar de valor, las teclas del juego tampoco lo mueven
+skinSelect.addEventListener('keydown', e => {
+  // sin partida en marcha las flechas sí eligen skin; P nunca (alterna la pausa)
+  const playing = board && !paused && !gameOver;
+  const moveKeys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'KeyX'];
+  if (e.code === 'KeyP' || (playing && moveKeys.includes(e.code))) {
+    e.preventDefault();
+    skinSelect.blur();
+  }
+});
+
+function drawBlock(context, x, y, colorIndex, size, alpha) {
+  if (!colorIndex) return;
+  context.globalAlpha = alpha ?? 1;
+  activeSkin.draw(context, x * size, y * size, colorIndex, size);
   context.globalAlpha = 1;
 }
 
@@ -381,10 +515,20 @@ const themeLabel = document.getElementById('theme-label');
 
 function setTheme(light) {
   document.body.classList.toggle('light', light);
-  themeToggle.setAttribute('aria-checked', String(light));
-  themeLabel.textContent = light ? 'Claro' : 'Oscuro';
+  syncThemeToggle();
   if (board) draw();
 }
+
+// Neon es siempre negro: toggle deshabilitado en "Oscuro"; body.light se conserva
+function syncThemeToggle() {
+  const neon = document.body.dataset.skin === 'neon';
+  const light = !neon && document.body.classList.contains('light');
+  themeToggle.disabled = neon;
+  themeToggle.setAttribute('aria-checked', String(light));
+  themeLabel.textContent = light ? 'Claro' : 'Oscuro';
+}
+
+applySkin(loadSkin());
 
 themeToggle.addEventListener('click', () => {
   setTheme(!document.body.classList.contains('light'));
