@@ -168,6 +168,21 @@ Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara
 
 ## Personalización
 
+### Skins
+
+El selector junto al toggle de tema cambia la apariencia al momento, también en pausa o game over. La elección se guarda en `localStorage` (`tetris.skin`).
+
+| Skin      | Aspecto                                                |
+| --------- | ------------------------------------------------------ |
+| Retro     | Bloques cuadrados y colores planos (por defecto)       |
+| Neon      | Fondo negro y brillo (`shadowBlur`); siempre oscuro    |
+| Pastel    | Colores suaves y esquinas redondeadas                  |
+| Pixel art | Textura pixelada sobre cada bloque                     |
+
+Cada skin es una entrada de `SKINS` en `game.js` (paleta y función de dibujo) más sus variables CSS en `body[data-skin="..."]`.
+
+### Constantes
+
 Algunos parámetros fáciles de tunear en `game.js`:
 
 | Constante      | Significado                              | Por defecto           |
@@ -175,7 +190,7 @@ Algunos parámetros fáciles de tunear en `game.js`:
 | `COLS`         | Columnas del tablero                     | `10`                  |
 | `ROWS`         | Filas del tablero                        | `20`                  |
 | `BLOCK`        | Tamaño en píxeles de cada celda          | `30`                  |
-| `COLORS`       | Paleta de colores por tipo de pieza      | 8 colores             |
+| `COLORS`       | Paleta de la skin Retro                  | 10 colores            |
 | `LINE_SCORES`  | Puntos por 1, 2, 3 o 4 líneas eliminadas | `[0,100,300,500,800]` |
 | `dropInterval` | Velocidad inicial de caída en ms         | `1000`                |
 | `TINT_EVERY`   | Líneas entre cada pieza Tinte            | `5`                   |
