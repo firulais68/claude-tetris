@@ -142,8 +142,8 @@ function clearLines() {
     lines += cleared;
     // el Tinte puede borrar más de 4 filas a la vez
     score += (LINE_SCORES[cleared] ?? 200 * cleared) * level;
-    level = Math.floor(lines / 10) + 1;
-    dropInterval = Math.max(100, 1000 - (level - 1) * 90);
+    level = gameStartLevel + Math.floor(lines / 10);
+    dropInterval = dropIntervalFor(level);
     updateHUD();
   }
 }
@@ -298,17 +298,56 @@ function endGame() {
   overlay.classList.remove('hidden');
 }
 
+// ---- Menú de pausa ----
+const pauseMenu = document.getElementById('pause-menu');
+const pauseMain = document.getElementById('pause-main');
+const pauseControls = document.getElementById('pause-controls');
+const resumeBtn = document.getElementById('resume-btn');
+const showControlsBtn = document.getElementById('show-controls-btn');
+const backBtn = document.getElementById('back-btn');
+const startLevelSelect = document.getElementById('start-level');
+let startLevel = 1;         // elegido en el menú, vale para la próxima partida
+let gameStartLevel = 1;     // nivel inicial de la partida en curso
+const pausedKeys = new Set(); // pulsadas en pausa: se ignoran hasta su keyup
+
+function dropIntervalFor(lvl) {
+  return Math.max(100, 1000 - (lvl - 1) * 90);
+}
+
+function showControlsView(show) {
+  pauseMain.classList.toggle('hidden', show);
+  pauseControls.classList.toggle('hidden', !show);
+  (show ? backBtn : resumeBtn).focus();
+}
+
+function closePauseMenu() {
+  // sin blur, las flechas podrían seguir cambiando el selector oculto
+  if (pauseMenu.contains(document.activeElement)) document.activeElement.blur();
+  pauseMenu.classList.add('hidden');
+}
+
+resumeBtn.addEventListener('click', togglePause);
+showControlsBtn.addEventListener('click', () => showControlsView(true));
+backBtn.addEventListener('click', () => showControlsView(false));
+document.getElementById('pause-restart-btn').addEventListener('click', () => {
+  closePauseMenu();
+  init();
+});
+startLevelSelect.addEventListener('change', () => {
+  startLevel = Number(startLevelSelect.value);
+});
+
 function togglePause() {
   if (gameOver) return;
   paused = !paused;
   if (!paused) {
+    closePauseMenu();
     lastTime = performance.now();
     loop(lastTime);
   } else {
     cancelAnimationFrame(animId);
-    overlayTitle.textContent = 'PAUSA';
-    overlayScore.textContent = '';
-    overlay.classList.remove('hidden');
+    pauseMenu.classList.remove('hidden');
+    showControlsView(false);
   }
 }
 
@@ -333,10 +372,10 @@ function init() {
   board = createBoard();
   score = 0;
   lines = 0;
-  level = 1;
+  level = gameStartLevel = startLevel;
   paused = false;
   gameOver = false;
-  dropInterval = 1000;
+  dropInterval = dropIntervalFor(level);
   dropAccum = 0;
   pendingTints = 0;
   lastTime = performance.now();
@@ -349,8 +388,25 @@ function init() {
 }
 
 document.addEventListener('keydown', e => {
-  if (e.code === 'KeyP') { togglePause(); return; }
-  if (paused || gameOver) return;
+  if (e.code === 'KeyP' || e.code === 'Escape') {
+    if (e.repeat) return;
+    if (e.code === 'Escape' && paused && !pauseControls.classList.contains('hidden')) {
+      showControlsView(false);
+    } else {
+      togglePause();
+    }
+    return;
+  }
+  if (gameOver) return;
+  if (paused) {
+    pausedKeys.add(e.code);
+    // Enter mantenido no debe pulsar botones del menú en cadena
+    if (e.repeat && e.code === 'Enter') e.preventDefault();
+    return;
+  }
+  // una pulsación nueva implica que la tecla ya se soltó
+  if (!e.repeat) pausedKeys.delete(e.code);
+  if (pausedKeys.has(e.code)) { e.preventDefault(); return; }
   switch (e.code) {
     case 'ArrowLeft':
       if (!collide(current.shape, current.x - 1, current.y)) current.x--;
@@ -372,6 +428,8 @@ document.addEventListener('keydown', e => {
   }
   updateHUD();
 });
+
+document.addEventListener('keyup', e => pausedKeys.delete(e.code));
 
 restartBtn.addEventListener('click', init);
 
