@@ -39,6 +39,7 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Soft drop** (bajada acelerada) y **hard drop** (caída instantánea).
 - **Pieza fantasma** (_ghost piece_): muestra dónde aterrizará la pieza actual.
 - **Vista previa** de la siguiente pieza.
+- **Récords locales**: pantalla de inicio y _Game Over_ con el top 5 (con nombre), mejor combo y líneas máximas, guardados en `localStorage` y con botón para resetearlos.
 - **Pieza Tinte** (1×1, magenta con gota): aparece cada 5 líneas eliminadas. Al fijarse se consume y convierte en **comodín** (★) todos los bloques del color que más toca.
 - **Comodines**: una fila con al menos un comodín se elimina aunque le falte una celda.
 - **Sistema de puntuación** clásico de Tetris (100 / 300 / 500 / 800 multiplicado por nivel).
