@@ -202,6 +202,68 @@ kbd {
   background: var(--accent-hover);
 }
 
+/* ---- Menú de pausa ---- */
+.pause-box,
+.pause-view {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.pause-view.hidden {
+  display: none;
+}
+
+#pause-title {
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: 4px;
+  color: var(--accent);
+}
+
+.pause-view button {
+  width: 180px;
+  background: var(--accent);
+  color: var(--bg);
+  border: none;
+  border-radius: 6px;
+  padding: 10px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  letter-spacing: 1px;
+  transition: background 0.15s;
+}
+
+.pause-view button:hover {
+  background: var(--accent-hover);
+}
+
+.pause-view button:focus-visible,
+.pause-view select:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+.pause-view label {
+  font-size: 13px;
+}
+
+.pause-view select {
+  margin-left: 8px;
+  padding: 2px 6px;
+  background: var(--kbd-bg);
+  color: var(--text);
+  border: 1px solid var(--kbd-border);
+  border-radius: 4px;
+}
+
+.pause-view small {
+  font-size: 11px;
+  color: var(--muted);
+}
+
 /* ---- Toggle tema ---- */
 .theme-toggle {
   position: fixed;

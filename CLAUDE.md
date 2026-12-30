@@ -17,6 +17,7 @@ Todo en `game.js` (script global, `'use strict'`, sin módulos), cargado por `in
 - Estado en variables globales `let` (`board`, `current`, `next`, `score`, ...), reseteadas en `init()` (también es el handler de reinicio).
 - Tablero: matriz `ROWS×COLS`, 0 = vacío, 1–8 = índice en `COLORS`/`PIECES` (el mismo número está en las celdas de la forma de la pieza), 9 = `WILD` (comodín).
 - Loop `requestAnimationFrame` (`loop`) acumula `dropAccum` vs `dropInterval`. `animId` se cancela en pausa/game over/init.
+- Pausa: menú propio `#pause-menu` (`togglePause`, `P`/`Escape`); `#overlay` es solo game over. `pausedKeys` ignora hasta su `keyup` las teclas pulsadas en pausa. `startLevel` se aplica en `init()` y queda en `gameStartLevel` para la partida; velocidad vía `dropIntervalFor`.
 - Flujo de pieza: `lockPiece` = `merge` (o `applyTint` si es Tinte) → `clearLines` → `spawn`. `spawn` llama `endGame` si la nueva pieza colisiona.
 - `clearLines` también sube nivel y recalcula `dropInterval` (`max(100, 1000-(level-1)*90)`).
 - Pieza Tinte (`TINT` = 10): se crea en `tintPiece`, no está en `PIECES` para que `randomPiece` no la sortee. `clearLines` suma `pendingTints` cada `TINT_EVERY` líneas y `spawn` la pone en `next`.
